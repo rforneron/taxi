@@ -7,6 +7,7 @@ module pcs_env #(
 ) (
     input logic clk,
     input logic rst,
+
     output logic rx_bad_block,
     output logic rx_sequence_error,
     output logic rx_block_lock,
@@ -14,17 +15,20 @@ module pcs_env #(
     output logic rx_status,
     output logic serdes_rx_bitslip,
     output logic serdes_rx_reset_req,
-    output logic [31:0] lock_acquire_count,
-    output logic [31:0] lock_loss_count,
-    output logic [31:0] bitslip_count,
-    output logic [31:0] bad_block_count,
-    output logic [31:0] sequence_error_count,
-    output logic [31:0] high_ber_assert_count,
-    output logic [31:0] rx_status_up_count,
-    output logic [31:0] rx_status_down_count,
-    output logic [31:0] reset_request_count
-);
 
+    output logic [31:0] lock_acquire_count,     
+    output logic [31:0] lock_loss_count,        
+    output logic [31:0] bitslip_count,          
+    output logic [31:0] bad_block_count,        
+    output logic [31:0] sequence_error_count,   
+    output logic [31:0] high_ber_assert_count,  
+    output logic [31:0] rx_status_up_count,     
+    output logic [31:0] rx_status_down_count,   
+    output logic [31:0] reset_request_count     
+);
+// ===========================================================
+//                   PARAMETROS LOCALES
+// ===========================================================
     localparam integer CTRL_W = DATA_W / 8;
 
     logic use_header_driver = 1'b0;
@@ -37,15 +41,21 @@ module pcs_env #(
     logic [DATA_W-1:0] serdes_rx_data;
     logic [1:0] serdes_rx_hdr;
 
-    assign serdes_rx_data = data_driver_data;
-    assign serdes_rx_hdr = use_header_driver ? header_driver_header : data_driver_header;
+    assign serdes_rx_data = data_driver_data; // Conecta data_driver al puerto de rx_data del DUT
+    assign serdes_rx_hdr = use_header_driver ? header_driver_header : data_driver_header; // La salida serdes_rx_hdr puede venir de header_driver o data_driver 
 
+// ===========================================================
+//                 AGENTE SERDES RX - HEADER
+// ===========================================================
     serdes_rx_header_driver header_driver_inst (
         .clk(clk),
         .serdes_rx_hdr(header_driver_header),
         .serdes_rx_hdr_valid(header_driver_valid)
     );
 
+// ===========================================================
+//                  AGENTE SERDES RX - DATA
+// ===========================================================
     serdes_rx_data_driver #(
         .DATA_W(DATA_W),
         .HDR_W(2)
@@ -58,6 +68,9 @@ module pcs_env #(
         .serdes_rx_hdr_valid(data_driver_header_valid)
     );
 
+// ===========================================================
+//                     DUT ETH_PHY_10G
+// ===========================================================
     taxi_eth_phy_10g #(
         .DATA_W(DATA_W),
         .CTRL_W(CTRL_W),
@@ -110,6 +123,9 @@ module pcs_env #(
         .cfg_rx_prbs31_enable(1'b0)
     );
 
+// ===========================================================
+//                  MONITOR DE ESTADO PCS
+// ===========================================================
     rx_status_monitor status_monitor_inst (
         .clk(clk),
         .rst(rst),
@@ -131,6 +147,11 @@ module pcs_env #(
         .reset_request_count(reset_request_count)
     );
 
+
+// ===========================================================
+//                 API PUBLICA DEL ENTORNO
+// ===========================================================
+
     task automatic send_header(
         input logic [1:0] header,
         input logic header_valid
@@ -138,6 +159,7 @@ module pcs_env #(
         use_header_driver = 1'b1;
         header_driver_inst.send_header(header, header_valid);
     endtask
+
 
     task automatic send_block(
         input logic [DATA_W-1:0] data,
@@ -149,20 +171,34 @@ module pcs_env #(
         data_driver_inst.send_block(data, header, data_valid, header_valid);
     endtask
 
+
+
     task automatic idle_headers(input integer unsigned cycle_count);
         use_header_driver = 1'b1;
         header_driver_inst.idle_cycles(cycle_count);
     endtask
 
+
+
     task automatic send_valid_blocks(input integer unsigned count);
         for (integer unsigned i = 0; i < count; i = i + 1) begin
-            env.send_block(64'hA500_0000_0000_0000 ^ 64'(i), 2'b01, 1'b1, 1'b1);
+            send_block(
+                64'hA500_0000_0000_0000 ^ 64'(i),
+                2'b01,
+                1'b1,
+                1'b1
+            );
         end
     endtask
 
+
+
     task automatic send_invalid_headers(input integer unsigned count);
         for (integer unsigned i = 0; i < count; i = i + 1) begin
-            env.send_header(i[0] ? 2'b11 : 2'b00, 1'b1);
+            send_header(
+                i[0] ? 2'b11 : 2'b00,
+                1'b1
+            );
         end
     endtask
 
