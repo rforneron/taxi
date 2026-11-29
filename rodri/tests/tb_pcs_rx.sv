@@ -1,19 +1,32 @@
 `timescale 1ns / 1ps
 `default_nettype none
 
-// ===========================================================
-//                 PCS HEALTH TESTBENCH
-// ===========================================================
+// ======================================================================
+//                 PCS RX HEALTH TESTBENCH
+// ======================================================================
+// Validar la supervision y recuperacion de la  PCS en recepcion (RX).
+// 
+// Entrada:
+//     SERDES RX
 //
-// Banco de pruebas destinado a validar:
+// Salidas observadas:
+//     rx_block_lock
+//     rx_high_ber
+//     rx_status
+//     serdes_rx_bitslip
+//     serdes_rx_reset_req
 //
-// - Block Lock
-// - High BER
-// - Link Health
-// - Watchdog Recovery
-//
+// FUNCIONALIDADES VERIFICADAS
+// --------------------------------------------------------------------
+// [R02] Block Lock Acquisition
+// [R03] Lock Recovery
+// [M01] High BER Monitor
+// [M02] BER Recovery
+// [M03] Watchdog Healthy
+// [M04] Watchdog Failure
+// 
 // mediante la utilización del entorno pcs_env.
-// ===========================================================
+// ======================================================================
 
 module tb_pcs_health;
 
@@ -127,7 +140,6 @@ module tb_pcs_health;
 // ===========================================================
 //                  IMPLEMENTACION DE TESTS
 // ===========================================================
-
 // -----------------------------------------------------------
 //                 VALIDACION DE BLOCK LOCK
 // -----------------------------------------------------------
